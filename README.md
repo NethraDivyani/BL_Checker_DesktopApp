@@ -1,89 +1,308 @@
-# Manifest Check
+# BL Checker Desktop App
 
-Automated bill of lading verification for a team, with a central
-audit trail. Two parts:
+An **AI-powered Bill of Lading (BL) validation system** designed to automate export document verification. The application compares **Draft BLs** against **Approved BLs** and **Commercial Invoices** to identify inconsistencies, reduce manual checking time, and improve documentation accuracy.
 
-```
-bl-checker/
-  backend/          FastAPI + PostgreSQL — runs once, centrally
-  desktop-client/    Electron + React — installed on each teammate's machine
-```
-
-The desktop app never talks to Claude directly and never holds the API key.
-It sends documents to your backend; the backend does extraction, runs the
-rule checks, stores the result, and returns it.
+Built with an **Electron + React desktop client** and a **FastAPI backend**, the system securely extracts document data using AI and validates it using a rule-based comparison engine while maintaining a complete audit trail.
 
 ---
 
-## 1. Run the backend
+## ✨ Features
 
-You need one machine/server/VM reachable by your whole team (an office
-server, a company VPS, or a small cloud instance all work).
+- 📄 Upload multiple shipping documents
+  - Approved BL
+  - Draft BL
+  - Commercial Invoice
+  - Supporting Documents (optional)
 
-```bash
-cd backend
-cp .env.example .env
-# edit .env: set ANTHROPIC_API_KEY, a real JWT_SECRET, and DATABASE_URL
+- 🤖 AI-powered document data extraction
 
-docker compose up -d --build
+- ✅ Automatic validation of:
+  - Shipper
+  - Consignee
+  - Notify Party
+  - Vessel Details
+  - Voyage Number
+  - Port of Loading
+  - Port of Discharge
+  - Place of Delivery
+  - HS Codes
+  - Gross Weight
+  - Net Weight
+  - CBM
+  - Package Details
+  - Marks & Numbers
+  - Freight Terms
+  - Container Information
+  - Seal Numbers
+
+- 🔍 Intelligent discrepancy detection
+
+- 📊 Detailed validation report
+
+- 📝 Full audit trail of every document check
+
+- 👥 User authentication and role management
+
+- 🖥️ Cross-platform desktop application
+
+---
+
+# Tech Stack
+
+## Desktop Client
+
+- Electron
+- React
+- JavaScript
+- Axios
+
+## Backend
+
+- FastAPI
+- Python
+- SQLAlchemy
+- PostgreSQL
+
+## AI
+
+- Claude API
+- Rule-based Validation Engine
+
+## Database
+
+- PostgreSQL
+
+---
+
+# Project Structure
+
+```
+bl-checker/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── extraction.py
+│   │   ├── rules_engine.py
+│   │   ├── models.py
+│   │   └── ...
+│   ├── requirements.txt
+│   └── docker-compose.yml
+│
+├── desktop-client/
+│   ├── electron/
+│   ├── src/
+│   ├── package.json
+│   └── ...
+│
+└── README.md
 ```
 
-This starts Postgres and the API on port 8000. Check it's alive:
+---
 
-```bash
-curl http://your-server:8000/health
-# {"status":"ok"}
+# System Architecture
+
+```
+Desktop Client (Electron + React)
+              │
+              ▼
+      FastAPI REST API
+              │
+      ┌───────┴────────┐
+      ▼                ▼
+ Claude API      PostgreSQL
+(Document AI)     Audit Logs
+              │
+              ▼
+      Validation Engine
+              │
+              ▼
+      Validation Report
 ```
 
-The first account anyone registers through the desktop app becomes an
-`admin`; everyone after that is an `operator`. Adjust `main.py` if you want
-a different onboarding flow (e.g. invite-only, SSO).
+---
 
-**Before going further:** verify `ANTHROPIC_MODEL` in `.env` against
-docs.claude.com — model names change periodically and this is set to a
-best-known-current default (`claude-sonnet-5`).
+# How It Works
 
-## 2. Run the desktop client (development)
+1. User logs into the desktop application.
+2. Upload the required shipping documents.
+3. The backend securely extracts structured data using AI.
+4. The Rules Engine compares all extracted values.
+5. Any mismatched fields are highlighted.
+6. Results are displayed in a detailed validation report.
+7. Every validation is stored in the audit database.
+
+---
+
+# Validation Process
+
+The application validates critical shipping information including:
+
+- Shipper
+- Consignee
+- Notify Party
+- BL Number
+- Invoice Number
+- Vessel
+- Voyage
+- Ports
+- Container Numbers
+- Seal Numbers
+- HS Codes
+- Gross Weight
+- Net Weight
+- CBM
+- Number of Packages
+- Freight Terms
+- Shipping Marks
+
+---
+
+# Installation
+
+## Clone the Repository
+
+```bash
+git clone https://github.com/yourusername/bl-checker.git
+
+cd bl-checker
+```
+
+---
+
+## Backend Setup
+
+Create a virtual environment.
+
+```bash
+python -m venv venv
+```
+
+Activate it.
+
+Windows
+
+```bash
+venv\Scripts\activate
+```
+
+Linux / macOS
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies.
+
+```bash
+pip install -r requirements.txt
+```
+
+Start PostgreSQL using Docker.
+
+```bash
+docker compose up
+```
+
+Run the FastAPI server.
+
+```bash
+uvicorn app.main:app --reload
+```
+
+---
+
+## Desktop Client Setup
 
 ```bash
 cd desktop-client
+
 npm install
-npm run dev
+
+npm start
 ```
 
-This opens the Electron window pointed at your Vite dev server. On first
-launch, sign in and enter your backend's address (e.g. `http://your-server:8000`)
-— it's remembered locally after that.
+---
 
-## 3. Build real installers
+# Build Desktop Application
+
+Windows
 
 ```bash
-cd desktop-client
-npm run build:win     # produces an .exe (NSIS installer) in release/
-npm run build:mac     # produces a .dmg in release/ (must be run on macOS)
+npm run build-win
 ```
 
-Distribute the installer from `release/` to your team. For production you'll
-want to also:
-- Code-sign the installer (Windows: Authenticode cert; macOS: Apple Developer ID + notarization) so it doesn't get flagged by SmartScreen/Gatekeeper.
-- Point `CORS_ORIGINS` in the backend `.env` at the app's actual origin instead of `*`, once you've confirmed what Electron sends.
-- Put the backend behind HTTPS (e.g. a reverse proxy like Caddy or nginx with a certificate) rather than plain HTTP, since credentials and documents cross the network.
+macOS
 
-## What's already implemented
+```bash
+npm run build-mac
+```
 
-- Login / registration against the central database
-- Four-document check (paste text or upload scan/PDF/image) — draft B/L required, others optional
-- Server-side extraction via Claude, server-side rule engine:
-  - ISO 6346 container check-digit validation
-  - Container weight sum vs. declared total
-  - Draft vs. invoice field cross-checks
-  - Draft vs. container/seal list reconciliation (missing/extra containers, seal mismatches)
-  - Draft vs. previous B/L informational diffing
-- Every run stored in Postgres with the operator, timestamp, verdict, and full result — visible to the whole team under "History"
+The installers will be generated inside the `dist/` directory.
 
-## Natural next steps
+---
 
-- Role-based permissions (e.g. only admins can override a HOLD verdict)
-- Auto-updater for the desktop app (electron-updater, pointed at your own release server)
-- Pulling documents automatically from a shared inbox/drive instead of manual paste/upload
-- Configurable rule tolerances (weight rounding %, which fields are hard errors vs. warnings) exposed in an admin settings screen instead of hardcoded in `rules_engine.py`
+# Security
+
+- Claude API key is stored only on the backend.
+- Secure authentication.
+- Server-side AI processing.
+- Complete audit logging.
+- Role-based access control.
+- No API keys exposed to desktop clients.
+
+---
+
+# Future Enhancements
+
+- OCR fallback for scanned documents
+- PDF report generation
+- Email notifications
+- Multi-language support
+- AI-powered document correction suggestions
+- Dashboard with analytics
+- Bulk document validation
+- Integration with ERP and shipping systems
+
+---
+
+# Screenshots
+
+Add screenshots of:
+
+- Login Screen
+- Document Upload
+- Validation Results
+- Error Comparison View
+- History Dashboard
+
+---
+
+# Contributing
+
+Contributions, feature requests, and bug reports are welcome.
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Open a Pull Request
+
+---
+
+# License
+
+This project is licensed under the MIT License.
+
+---
+
+# Author
+
+**Nethra Divyani**
+
+BSc (Hons) Software Engineering Graduate
+
+Passionate about AI, Software Engineering, and Intelligent Automation for Logistics & Export Documentation.
+
+---
+
+⭐ If you found this project useful, consider giving it a star!
